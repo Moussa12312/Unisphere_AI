@@ -137,10 +137,13 @@ def send_sms(to_phone: str, message: str, sender_id: Optional[str] = None) -> Di
     actual_sender = sender_id or sms_sender_id or "UniSphere"
 
     # 1A. Passerelle gratuite Android SIM via TextBee.dev (SMS_PROVIDER=textbee)
-    if sms_provider == "textbee" and sms_api_key and (sms_device_id or sms_gateway_url):
+    if sms_provider == "textbee" and sms_api_key:
         try:
             import urllib.request
-            target_url = sms_gateway_url or f"https://api.textbee.dev/api/v1/gateway/devices/{sms_device_id}/send-sms"
+            target_url = (
+                sms_gateway_url
+                or (f"https://api.textbee.dev/api/v1/gateway/devices/{sms_device_id}/send-sms" if sms_device_id else "https://api.textbee.dev/api/v1/gateway/send-sms")
+            )
             payload = {
                 "recipients": [normalized_phone],
                 "message": message,
@@ -150,6 +153,8 @@ def send_sms(to_phone: str, message: str, sender_id: Optional[str] = None) -> Di
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "UniSphereAI/2.0",
                     "x-api-key": sms_api_key,
                 },
                 method="POST",
