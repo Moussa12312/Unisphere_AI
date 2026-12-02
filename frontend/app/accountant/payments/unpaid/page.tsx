@@ -166,14 +166,21 @@ export default function AccountantUnpaidPage() {
     }
   };
 
-  const handleSendBulkSms = async () => {
+  const handleSmsComingSoon = () => {
+    toast('📱 La relance directe par SMS sera bientôt disponible ! Utilisez WhatsApp ou la relance Email & Notification.', {
+      icon: '⏳',
+      duration: 4000,
+    });
+  };
+
+  const handleSendBulkEmail = async () => {
     try {
       setIsSendingBulk(true);
       const res = await api.post('/api/v1/reminders/bulk', {
-        channel: 'sms',
+        channel: 'email',
         target: bulkTarget
       });
-      toast.success(res.data?.message || 'Campagne groupée achevée avec succès');
+      toast.success(res.data?.message || 'Campagne Email & Notifications envoyée avec succès');
       setIsBulkModalOpen(false);
       loadUnpaidStudents();
     } catch (err: any) {
@@ -204,7 +211,7 @@ export default function AccountantUnpaidPage() {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                Relance des Impayés & Passerelle SMS / WhatsApp
+                Relance des Impayés (WhatsApp, Email &amp; SMS)
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
                 Détection automatique des retards de scolarité et relance directe des parents et étudiants
@@ -228,7 +235,7 @@ export default function AccountantUnpaidPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#FF6B00] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/20 transition-all cursor-pointer disabled:opacity-50"
           >
             <Send size={15} />
-            <span>Campagne SMS Groupée ({students.length})</span>
+            <span>Campagne Email &amp; App ({students.length})</span>
           </button>
         </div>
       </div>
@@ -282,17 +289,17 @@ export default function AccountantUnpaidPage() {
 
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">
-            <span>Passerelle Télécom</span>
+            <span>Canaux de Relance</span>
             <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center">
               <ShieldCheck size={17} />
             </div>
           </div>
           <div className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5 pt-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            SMS &amp; WhatsApp Actifs
+            WhatsApp &amp; Email Actifs
           </div>
-          <div className="text-xs text-slate-500 mt-1 font-medium">
-            Format UEMOA (+223 Mali) &amp; international
+          <div className="text-xs text-amber-600 dark:text-amber-400 mt-1 font-semibold">
+            Passerelle SMS : Bientôt disponible
           </div>
         </div>
       </div>
@@ -485,15 +492,18 @@ export default function AccountantUnpaidPage() {
                           </a>
                         ) : null}
 
-                        {/* Modal SMS */}
+                        {/* Bouton SMS -> Bientôt disponible */}
                         <button
-                          onClick={() => openSmsModal(st)}
-                          disabled={!st.phone && !st.parent_phone}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-[#FF6B00] dark:bg-slate-800 dark:hover:bg-[#FF6B00] shadow-2xs transition-colors cursor-pointer disabled:opacity-40"
-                          title="Envoyer un SMS personnalisé"
+                          type="button"
+                          onClick={handleSmsComingSoon}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 transition-colors cursor-pointer"
+                          title="Relance SMS — Bientôt disponible"
                         >
                           <Phone size={13} />
                           <span>SMS</span>
+                          <span className="text-[9px] px-1 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 font-extrabold">
+                            Bientôt
+                          </span>
                         </button>
 
                         {/* Encaisser */}
@@ -676,10 +686,10 @@ export default function AccountantUnpaidPage() {
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <Send size={18} className="text-[#FF6B00]" />
-                  Campagne SMS de Relance Groupée
+                  Campagne de Relance Groupée (Email &amp; App)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Envoi automatique à tous les débiteurs détectés
+                  Envoi automatique par Email et Notification interne aux étudiants débiteurs (SMS bientôt disponible)
                 </p>
               </div>
               <button
@@ -694,12 +704,12 @@ export default function AccountantUnpaidPage() {
               <div className="font-bold text-[#FF6B00]">Récapitulatif de la campagne :</div>
               <div>• <strong>{students.length}</strong> étudiants avec solde débiteur</div>
               <div>• Montant total en attente : <strong>{formatMoney(totalUnpaidAmount)}</strong></div>
-              <div>• Passerelle SMS : Expéditeur institutionnel de l'université</div>
+              <div>• Canaux actifs : <strong>Email officiel &amp; Notification Application</strong> (SMS : bientôt disponible)</div>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Cible prioritaire des SMS :
+                Cible de la relance :
               </label>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button
@@ -712,7 +722,7 @@ export default function AccountantUnpaidPage() {
                   }`}
                 >
                   Parents &amp; Étudiants
-                  <div className="text-[10px] font-normal text-slate-500">Relance maximale</div>
+                  <div className="text-[10px] font-normal text-slate-500">Relance complète</div>
                 </button>
                 <button
                   type="button"
@@ -739,19 +749,19 @@ export default function AccountantUnpaidPage() {
               </button>
               <button
                 type="button"
-                onClick={handleSendBulkSms}
+                onClick={handleSendBulkEmail}
                 disabled={isSendingBulk}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-black text-white bg-gradient-to-r from-[#FF6B00] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/25 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSendingBulk ? (
                   <>
                     <RefreshCw size={13} className="animate-spin" />
-                    <span>Diffusion des SMS en cours...</span>
+                    <span>Envoi des relances en cours...</span>
                   </>
                 ) : (
                   <>
                     <Send size={14} />
-                    <span>Lancer la Campagne ({students.length} SMS)</span>
+                    <span>Lancer la Campagne ({students.length})</span>
                   </>
                 )}
               </button>
