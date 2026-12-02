@@ -20,26 +20,12 @@ export const teacherService = {
 
   // ✅ POST - Créer un enseignant (FormData)
   create: async (formData: FormData) => {
-    const response = await api.post('/api/v1/teachers/', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    });
+    const response = await api.post('/api/v1/teachers/', formData);
     return response.data;
   },
 
   // ✅ PUT - Modifier un enseignant
   update: async (id: number, data: any) => {
-    // ✅ Si c'est un FormData, envoyer en multipart
-    if (data instanceof FormData) {
-      const response = await api.put(`/api/v1/teachers/${id}`, data, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      });
-      return response.data;
-    }
-    // ✅ Sinon, envoyer en JSON
     const response = await api.put(`/api/v1/teachers/${id}`, data);
     return response.data;
   },
@@ -53,13 +39,9 @@ export const teacherService = {
   // ✅ POST - Upload photo
   uploadPhoto: async (id: number, photo: File) => {
     const formData = new FormData();
-    formData.append('photo', photo);
+    formData.append('photo', photo, photo.name || 'photo.jpg');
     
-    const response = await api.post(`/api/v1/teachers/upload-photo/${id}`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    });
+    const response = await api.post(`/api/v1/teachers/upload-photo/${id}`, formData);
     return response.data;
   },
 

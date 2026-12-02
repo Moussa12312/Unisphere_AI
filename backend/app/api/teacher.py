@@ -1,5 +1,5 @@
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Header, Query, Request
 from fastapi.responses import FileResponse
 import qrcode
 from sqlalchemy.orm import Session
@@ -754,15 +754,16 @@ def get_teacher_materials(
 # ==========================================
 @router.post("/materials")
 async def upload_material(
-    title: str = Form(...),
+    request: Request,
+    title: Optional[str] = Form(None),
     description: Optional[str] = Form(None),
     course_id: Optional[str] = Form(None),
     visibility: str = Form("students"),
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("teacher"))
 ):
-    """Upload une ressource pédagogique"""
+    """Upload une ressource pédagogique (compatible iOS Safari, Android et Desktop)"""
     
     teacher = db.query(Teacher).filter(
         Teacher.user_id == current_user.id,
@@ -771,6 +772,42 @@ async def upload_material(
     
     if not teacher:
         raise HTTPException(status_code=404, detail="Profil enseignant non trouvé")
+
+    content: Optional[bytes] = None
+    orig_filename = ""
+    if file is not None:
+        orig_filename = file.filename or ""
+        try:
+            content = await file.read()
+        except Exception:
+            content = None
+
+    if not title or not content:
+        try:
+            form = await request.form()
+            if not title:
+                title = str(form.get("title") or "").strip() or None
+            if description is None and form.get("description") is not None:
+                description = str(form.get("description") or "")
+            if not course_id and form.get("course_id") is not None:
+                course_id = str(form.get("course_id") or "")
+            if form.get("visibility"):
+                visibility = str(form.get("visibility"))
+            if not content:
+                cand = form.get("file") or form.get("document")
+                if cand is None:
+                    for v in form.values():
+                        if hasattr(v, "read"):
+                            cand = v
+                            break
+                if cand is not None and hasattr(cand, "read"):
+                    orig_filename = getattr(cand, "filename", "") or orig_filename or "ressource.pdf"
+                    content = await cand.read()
+        except Exception:
+            pass
+
+    if not title or not str(title).strip():
+        raise HTTPException(status_code=400, detail="Veuillez saisir le titre de la ressource.")
     
     parsed_course_id: Optional[int] = None
     if course_id is not None and str(course_id).strip() != "":
@@ -789,11 +826,14 @@ async def upload_material(
             raise HTTPException(status_code=404, detail="Cours non trouvé")
     
     # Vérifier le fichier
-    if not file or not file.filename:
-        raise HTTPException(status_code=400, detail="Fichier requis")
+    if not content or len(content) == 0:
+        raise HTTPException(status_code=400, detail="Fichier requis ou vide")
     
+    if not orig_filename:
+        orig_filename = "ressource.pdf"
+
     # Déterminer le type de fichier
-    ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
+    ext = os.path.splitext(orig_filename)[1].lower() if orig_filename else ""
     type_map = {
         ".pdf": "pdf",
         ".doc": "docx", ".docx": "docx",
@@ -812,8 +852,6 @@ async def upload_material(
     filename = f"material_{int(time.time())}_{teacher.id}{ext}"
     filepath = os.path.join("uploads/materials", filename)
     
-    # Sauvegarder le fichier
-    content = await file.read()
     file_size = len(content)
     
     # Vérifier la taille (max 50 Mo)
@@ -825,12 +863,12 @@ async def upload_material(
     
     # Créer l'entrée en base
     material = Material(
-        title=title,
+        title=str(title).strip(),
         description=description,
         file_path=filename,
         file_type=file_type,
         file_size=file_size,
-        original_name=file.filename,
+        original_name=orig_filename,
         course_id=parsed_course_id,
         teacher_id=teacher.id,
         university_id=current_user.university_id,

@@ -88,11 +88,9 @@ export default function TeacherMaterialsPage() {
       form.append('description', formData.description);
       form.append('visibility', formData.visibility);
       if (formData.course_id) form.append('course_id', formData.course_id);
-      form.append('file', formData.file);
+      form.append('file', formData.file, formData.file.name || 'ressource');
 
-      await api.post('/api/v1/teacher/materials', form, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      await api.post('/api/v1/teacher/materials', form);
 
       toast.success('✅ Ressource uploadée avec succès');
       setShowUploadModal(false);

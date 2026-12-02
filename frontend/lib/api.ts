@@ -24,10 +24,10 @@ api.interceptors.request.use(
     );
 
     if (isFormData) {
+      // Laisser le navigateur / XMLHttpRequest générer automatiquement multipart/form-data; boundary=...
+      // (Ne jamais appeler setContentType(false) sous Axios 1.7+ car cela bloque l'en-tête natif sur iOS Safari)
+      config.timeout = 120000;
       if (config.headers) {
-        if (typeof (config.headers as any).setContentType === 'function') {
-          (config.headers as any).setContentType(false);
-        }
         if (typeof (config.headers as any).delete === 'function') {
           (config.headers as any).delete('Content-Type');
           (config.headers as any).delete('content-type');

@@ -24,9 +24,7 @@ export const materialService = {
   },
 
   upload: async (data: FormData): Promise<any> => {
-    const response = await api.post('/api/v1/teacher/materials', data, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const response = await api.post('/api/v1/teacher/materials', data);
     return response.data;
   },
 

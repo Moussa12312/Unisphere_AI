@@ -85,13 +85,11 @@ export default function ScanSessionPage() {
     setUploading(true);
     
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', file, file.name || 'document.jpg');
     formData.append('document_type', selectedType);
     
     try {
-      const res = await api.post(`/api/v1/scan-sessions/${token}/upload`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const res = await api.post(`/api/v1/scan-sessions/${token}/upload`, formData);
       
       toast.success(`✅ ${DOCUMENT_TYPES.find(d => d.id === selectedType)?.label} ajouté !`);
       

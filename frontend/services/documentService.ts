@@ -204,9 +204,7 @@ export const documentService = {
   },
 
   uploadCourseMaterial: async (formData: FormData): Promise<any> => {
-    const response = await api.post('/api/v1/documents/upload-course-material', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const response = await api.post('/api/v1/documents/upload-course-material', formData);
     return response.data;
   },
 

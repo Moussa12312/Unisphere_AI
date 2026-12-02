@@ -364,11 +364,9 @@ export default function MessagesPage({ roleLabel = 'utilisateur' }: MessagesPage
 
       if (attachmentFile) {
         const formDataUpload = new FormData();
-        formDataUpload.append('file', attachmentFile);
+        formDataUpload.append('file', attachmentFile, attachmentFile.name || 'piece_jointe');
 
-        const uploadRes = await api.post('/api/v1/messages/upload', formDataUpload, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        const uploadRes = await api.post('/api/v1/messages/upload', formDataUpload);
 
         attachmentUrl = uploadRes.data.url;
         attachmentName = uploadRes.data.filename;

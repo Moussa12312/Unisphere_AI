@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database.connection import SessionLocal
@@ -268,36 +269,92 @@ async def scan_document(
         "confidence": "high" if student_info['nom'] and student_info['prenom'] else "low"
     }
 
-# ✅ UPLOAD COURS PDF
+# ✅ UPLOAD COURS PDF (Tolérant iOS Safari / Android / Desktop)
 @router.post("/upload-course-material")
 async def upload_course_material(
-    title: str = Form(...), course_id: int = Form(...), file: UploadFile = File(...),
-    db: Session = Depends(get_db), current_user: User = Depends(require_role("admin", "secretary", "teacher", "censeur"))
+    request: Request,
+    title: Optional[str] = Form(None),
+    course_id: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("admin", "secretary", "teacher", "censeur"))
 ):
     from app.models.material import Material
-    course = db.query(Course).filter(Course.id == course_id).first()
-    if not course: raise HTTPException(status_code=404, detail="Cours non trouvé")
-    if not file.filename or not file.filename.endswith('.pdf'): raise HTTPException(status_code=400, detail="Seuls les fichiers PDF sont acceptés")
+
+    content: Optional[bytes] = None
+    orig_filename = ""
+
+    if file is not None:
+        orig_filename = file.filename or ""
+        try:
+            content = await file.read()
+        except Exception:
+            content = None
+
+    if not title or not course_id or not content:
+        try:
+            form = await request.form()
+            if not title:
+                title = str(form.get("title") or "").strip() or None
+            if not course_id:
+                course_id = str(form.get("course_id") or "").strip() or None
+            if not content:
+                cand = form.get("file") or form.get("document") or form.get("pdf")
+                if cand is None:
+                    for v in form.values():
+                        if hasattr(v, "read"):
+                            cand = v
+                            break
+                if cand is not None:
+                    if hasattr(cand, "read"):
+                        orig_filename = getattr(cand, "filename", "") or orig_filename or "support.pdf"
+                        content = await cand.read()
+                    elif isinstance(cand, (bytes, bytearray)):
+                        content = bytes(cand)
+                        orig_filename = orig_filename or "support.pdf"
+        except Exception:
+            pass
+
+    if not title or not str(title).strip():
+        raise HTTPException(status_code=400, detail="Veuillez saisir le titre du document.")
+    if not course_id or not str(course_id).strip():
+        raise HTTPException(status_code=400, detail="Veuillez sélectionner un cours.")
+    try:
+        parsed_course_id = int(str(course_id).strip())
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Cours sélectionné invalide.")
+    if not content or len(content) == 0:
+        raise HTTPException(status_code=400, detail="Aucun fichier PDF reçu ou le fichier est vide.")
+
+    if not orig_filename:
+        orig_filename = "support.pdf"
+    if not orig_filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Seuls les fichiers PDF sont acceptés.")
+
+    course = db.query(Course).filter(Course.id == parsed_course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Cours non trouvé")
     
     upload_dir = Path("uploads/courses")
     upload_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = Path(file.filename).name.replace(" ", "_")
+    safe_name = Path(orig_filename).name.replace(" ", "_")
     filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{safe_name}"
     file_path = upload_dir / filename
     
-    content = await file.read()
-    with open(file_path, "wb") as f: f.write(content)
+    with open(file_path, "wb") as f:
+        f.write(content)
     
     clean_path = str(file_path).replace("\\", "/")
+    clean_title = str(title).strip()
     
     # 1. Enregistrer dans Material pour l'espace étudiant et enseignant
     material = Material(
-        title=title,
+        title=clean_title,
         description=f"Cours: {course.title}",
         file_path=clean_path,
         file_type="application/pdf",
         file_size=len(content),
-        original_name=file.filename,
+        original_name=orig_filename,
         course_id=course.id,
         teacher_id=course.teacher_id,
         university_id=current_user.university_id,
@@ -308,7 +365,7 @@ async def upload_course_material(
     # 2. Enregistrer également dans Document pour l'archivage global
     document = Document(
         document_type="course_material",
-        title=title,
+        title=clean_title,
         description=f"Cours: {course.title}",
         file_path=clean_path,
         generated_by=current_user.id,

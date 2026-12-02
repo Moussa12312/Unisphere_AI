@@ -92,9 +92,7 @@ export default function DocumentScanner({ isOpen, onClose, onScanComplete, mode 
       const formData = new FormData();
       formData.append('file', blob, 'scan.jpg');
       
-      const res = await api.post('/api/v1/documents/scan', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const res = await api.post('/api/v1/documents/scan', formData);
       
       setExtractedData(res.data);
       toast.success('Document analysé avec succès');

@@ -111,17 +111,12 @@ export default function EditTeacherPage() {
   // ✅ UPLOAD PHOTO
   const handlePhotoUpload = async (file: File) => {
     const formDataUpload = new FormData();
-    formDataUpload.append('photo', file);  // ✅ Nom 'photo' doit correspondre
+    formDataUpload.append('photo', file, file.name || 'photo.jpg');
     
     try {
       const response = await api.post(
         `/api/v1/teachers/upload-photo/${teacherId}`,
-        formDataUpload,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',  // ✅ OBLIGATOIRE
-          },
-        }
+        formDataUpload
       );
       
       return response.data.photo_url;

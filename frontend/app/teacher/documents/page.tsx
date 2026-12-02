@@ -81,11 +81,9 @@ export default function TeacherDocumentsPage() {
       form.append('document_type', formData.document_type);
       form.append('description', formData.description);
       if (formData.student_id) form.append('student_id', formData.student_id);
-      if (formData.file) form.append('file', formData.file);
+      if (formData.file) form.append('file', formData.file, formData.file.name || 'document.pdf');
 
-      await api.post('/api/v1/teacher/documents', form, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      await api.post('/api/v1/teacher/documents', form);
 
       toast.success('✅ Document créé avec succès');
       setShowCreateModal(false);

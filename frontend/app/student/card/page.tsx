@@ -35,10 +35,8 @@ export default function StudentCardPage() {
     try {
       setUploadingPhoto(true);
       const formData = new FormData();
-      formData.append('file', file);
-      const res = await api.post('/api/v1/students/me/photo', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      formData.append('file', file, file.name || 'photo.jpg');
+      const res = await api.post('/api/v1/students/me/photo', formData);
       const newPhoto = res.data?.photo;
       setData((prev: any) => ({
         ...prev,

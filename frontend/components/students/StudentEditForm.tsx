@@ -245,9 +245,7 @@ export default function StudentEditForm({ studentId, role }: StudentEditFormProp
         formDataToSend.append('photo', await compressImage(photoFile));
       }
 
-      await api.put(`/api/v1/students/${studentId}`, formDataToSend, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      await api.put(`/api/v1/students/${studentId}`, formDataToSend);
 
       toast.success('Informations de l\'étudiant mises à jour avec succès !');
       router.push(detailUrl);

@@ -3,7 +3,7 @@
 // Version: 5.0.0
 // ==============================================================================
 
-const CACHE_VERSION = 'unisphere-v5.0.0';
+const CACHE_VERSION = 'unisphere-v5.1.0';
 const STATIC_CACHE = `unisphere-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `unisphere-pages-${CACHE_VERSION}`;
 const API_CACHE = `unisphere-api-${CACHE_VERSION}`;
@@ -228,9 +228,11 @@ self.addEventListener('fetch', (event) => {
   // ==========================================================================
   if (url.pathname.startsWith('/api/')) {
     if (req.method !== 'GET') {
-      event.respondWith(
-        fetch(req).catch(() => {
-          return new Response(
+      // Sur iOS Safari / WebKit, event.respondWith(fetch(req)) vide le corps multipart/form-data (FormData) !
+      // En ligne, on laisse donc passer nativement tous les POST/PUT/DELETE sans intercepter le flux.
+      if (self.navigator && self.navigator.onLine === false) {
+        event.respondWith(
+          new Response(
             JSON.stringify({
               detail: 'Mode hors-ligne : connexion Internet requise pour enregistrer de nouvelles informations.',
               offline: true,
@@ -240,9 +242,9 @@ self.addEventListener('fetch', (event) => {
               statusText: 'Offline Mode',
               headers: { 'Content-Type': 'application/json; charset=utf-8' },
             }
-          );
-        })
-      );
+          )
+        );
+      }
       return;
     }
 

@@ -35,12 +35,10 @@ export const universityService = {
 
   uploadLogo: async (logoFile: File, removeBg: boolean = false) => {
     const formData = new FormData();
-    formData.append('logo', logoFile);
+    formData.append('logo', logoFile, logoFile.name || 'logo.png');
     formData.append('remove_bg', removeBg ? 'true' : 'false');
     
-    const response = await api.post('/api/v1/settings/university/logo', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const response = await api.post('/api/v1/settings/university/logo', formData);
     return response.data;
   },
 

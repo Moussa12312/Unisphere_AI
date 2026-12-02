@@ -81,11 +81,9 @@ export default function SecretaryCertificateRequestsPage() {
     setUploading(true);
     try {
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', file, file.name || 'attestation.pdf');
       
-      await api.post(`/api/v1/certificates/secretary/requests/${requestId}/upload`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      await api.post(`/api/v1/certificates/secretary/requests/${requestId}/upload`, formData);
       
       toast.success('Attestation validée et envoyée à l\'étudiant');
       setActionModal(null);

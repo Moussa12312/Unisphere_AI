@@ -50,7 +50,7 @@ export default function SecretaryUploadMaterialsPage() {
       return;
     }
 
-    if (!formData.file.name.endsWith('.pdf')) {
+    if (!formData.file.name.toLowerCase().endsWith('.pdf')) {
       toast.error('Seuls les fichiers PDF sont acceptés');
       return;
     }
@@ -58,9 +58,9 @@ export default function SecretaryUploadMaterialsPage() {
     setUploading(true);
     try {
       const submitData = new FormData();
-      submitData.append('title', formData.title);
-      submitData.append('course_id', formData.course_id);
-      submitData.append('file', formData.file);
+      submitData.append('title', formData.title.trim());
+      submitData.append('course_id', String(formData.course_id));
+      submitData.append('file', formData.file, formData.file.name || 'support.pdf');
 
       await documentService.uploadCourseMaterial(submitData);
       
@@ -71,7 +71,11 @@ export default function SecretaryUploadMaterialsPage() {
       const fileInput = document.getElementById('file-input') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Erreur lors de l\'upload');
+      const detail = error?.response?.data?.detail;
+      const msg = Array.isArray(detail)
+        ? detail.map((d: any) => d?.msg || '').filter(Boolean).join(', ')
+        : detail || "Erreur lors de l'upload du fichier PDF";
+      toast.error(msg);
     } finally {
       setUploading(false);
     }
