@@ -28,7 +28,37 @@ def _get_sms_config():
         (os.getenv("SMS_SENDER_ID") or "UniSphere").strip(),
         (os.getenv("SMS_GATEWAY_URL") or "").strip(),
         (os.getenv("SMS_DEVICE_ID") or "").strip(),
+        (os.getenv("SMS_SIM_SLOT") or "").strip(),
     )
+
+
+def _sanitize_for_gsm7(text: str) -> str:
+    """
+    Remplace les caractères hors alphabet GSM-7 (comme '•', 'ê', 'î', 'ï', 'û', 'ô', 'ç' majuscule)
+    afin d'éviter le passage forcé en UCS-2 Unicode (67 car./SMS au lieu de 160 car./SMS),
+    réduisant un message de 6 parties à 1-2 parties maximum sur les réseaux GSM UEMOA.
+    """
+    replacements = {
+        "•": "-",
+        "—": "-",
+        "–": "-",
+        "’": "'",
+        "‘": "'",
+        "«": '"',
+        "»": '"',
+        "…": "...",
+        "ê": "e", "ë": "e", "Ê": "E", "Ë": "E",
+        "î": "i", "ï": "i", "Î": "I", "Ï": "I",
+        "ô": "o", "ö": "o", "Ô": "O", "Ö": "O",
+        "û": "u", "ü": "u", "Û": "U", "Ü": "U",
+        "â": "a", "ä": "a", "Â": "A", "Ä": "A",
+        "ç": "c", "Ç": "C",
+        "œ": "oe", "Œ": "OE",
+    }
+    out = text
+    for src, dst in replacements.items():
+        out = out.replace(src, dst)
+    return out
 
 
 def normalize_phone_number(phone: Optional[str], default_country_code: str = "223") -> Optional[str]:
@@ -133,8 +163,9 @@ def send_sms(to_phone: str, message: str, sender_id: Optional[str] = None) -> Di
             "phone": to_phone
         }
 
-    sms_provider, sms_api_key, sms_api_secret, sms_sender_id, sms_gateway_url, sms_device_id = _get_sms_config()
+    sms_provider, sms_api_key, sms_api_secret, sms_sender_id, sms_gateway_url, sms_device_id, sms_sim_slot = _get_sms_config()
     actual_sender = sender_id or sms_sender_id or "UniSphere"
+    gsm_message = _sanitize_for_gsm7(message)
 
     # 1A. Passerelle gratuite Android SIM via TextBee.dev (SMS_PROVIDER=textbee)
     if sms_provider == "textbee" and sms_api_key:
@@ -144,10 +175,12 @@ def send_sms(to_phone: str, message: str, sender_id: Optional[str] = None) -> Di
                 sms_gateway_url
                 or (f"https://api.textbee.dev/api/v1/gateway/devices/{sms_device_id}/send-sms" if sms_device_id else "https://api.textbee.dev/api/v1/gateway/send-sms")
             )
-            payload = {
+            payload: Dict[str, Any] = {
                 "recipients": [normalized_phone],
-                "message": message,
+                "message": gsm_message,
             }
+            if sms_sim_slot in ("0", "1"):
+                payload["simSubscriptionId"] = int(sms_sim_slot)
             req = urllib.request.Request(
                 target_url,
                 data=json.dumps(payload).encode("utf-8"),
