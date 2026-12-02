@@ -137,14 +137,11 @@ export default function AccountantUnpaidPage() {
     const isParent = Boolean(student.parent_phone);
     setSmsTarget(isParent ? 'parent' : 'student');
     const amountFmt = new Intl.NumberFormat('fr-FR').format(student.balance);
-    const contactLine = universityPhone.trim()
-      ? `Merci de vous rapprocher de l'établissement pour régulariser la situation ou de contacter le ${universityPhone.trim()} pour plus d'informations.`
-      : `Merci de vous rapprocher de l'établissement (service comptabilité) pour régulariser la situation ou pour plus d'informations.`;
-    const introBody = isParent
-      ? `Bonjour M./Mme ${student.parent_name || 'Parent'}, sauf erreur de notre part, un reliquat de scolarité de ${amountFmt} FCFA reste dû pour votre enfant ${student.student_name} (${student.filiere}).`
-      : `Bonjour ${student.student_name}, sauf erreur de notre part, un reliquat de scolarité de ${amountFmt} FCFA reste à régulariser pour votre inscription en ${student.filiere}.`;
+    const contactShort = universityPhone.trim()
+      ? `Infos: ${universityPhone.trim()} ou a l'ecole.`
+      : `Merci de passer a la comptabilite de l'ecole.`;
     setCustomSmsMessage(
-      `UniSphere • ${universityName} :\n${introBody}\n${contactLine}\nService Comptabilité & Scolarité.`
+      `${universityName}: Reliquat scolarite ${amountFmt} FCFA pour ${student.student_name}. ${contactShort}`
     );
   };
 

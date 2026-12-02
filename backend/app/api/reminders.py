@@ -17,6 +17,7 @@ from app.utils.sms_service import (
     send_sms,
     generate_whatsapp_url,
     build_tuition_reminder_template,
+    build_compact_sms_reminder,
     normalize_phone_number
 )
 from app.utils.email_service import send_email, is_email_configured
@@ -382,9 +383,20 @@ def send_single_reminder(
         reminder_status = "simulated"
         effective_channel = payload.channel
 
-        # Envoi SMS si canal demandé et vrai numéro
+        # Envoi SMS si canal demandé et vrai numéro (format compact <= 160 car. si message auto ou trop long)
         if payload.channel in ["sms", "all"] and "@" not in str(r["phone"]):
-            sms_result = send_sms(to_phone=r["phone"], message=msg_text, sender_id=univ_name[:11])
+            sms_body = (
+                payload.custom_message.strip()
+                if (payload.custom_message and len(payload.custom_message.strip()) <= 160)
+                else build_compact_sms_reminder(
+                    university_name=univ_name,
+                    student_name=student_name,
+                    filiere=filiere,
+                    balance=balance,
+                    university_phone=univ_phone,
+                )
+            )
+            sms_result = send_sms(to_phone=r["phone"], message=sms_body, sender_id=univ_name[:11])
             reminder_status = sms_result.get("status", "sent")
 
         # Relais automatique par Email réel si pas de passerelle SMS active (ou canal all/email)
@@ -552,7 +564,18 @@ def send_bulk_reminders(
         status = "simulated"
         effective_channel = "sms"
         if phone_to_send:
-            sms_res = send_sms(to_phone=phone_to_send, message=msg_text, sender_id=univ_name[:11])
+            sms_body = (
+                payload.custom_message.strip()
+                if (payload.custom_message and len(payload.custom_message.strip()) <= 160)
+                else build_compact_sms_reminder(
+                    university_name=univ_name,
+                    student_name=student_name,
+                    filiere=filiere,
+                    balance=bal,
+                    university_phone=univ_phone,
+                )
+            )
+            sms_res = send_sms(to_phone=phone_to_send, message=sms_body, sender_id=univ_name[:11])
             status = sms_res.get("status", "sent")
 
         # Relais Email réel automatique si pas de SMS configuré

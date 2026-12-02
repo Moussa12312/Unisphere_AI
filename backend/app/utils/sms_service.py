@@ -148,6 +148,30 @@ def build_tuition_reminder_template(
     return f"UniSphere • {univ} :\n{intro} {body}{echeance_info}\n{closing}\nService Comptabilité & Scolarité."
 
 
+def build_compact_sms_reminder(
+    university_name: str,
+    student_name: str,
+    filiere: str,
+    balance: float,
+    university_phone: Optional[str] = None,
+) -> str:
+    """
+    Formate un SMS compact (<= 160 caractères GSM-7 = 1 seul SMS) pour garantir
+    100 % de délivrance sur les cartes SIM locales (Orange Mali / Malitel) et éviter
+    le blocage des SMS multi-parties (erreur Android result 1).
+    """
+    amount_str = f"{int(balance):,}".replace(",", " ")
+    univ = _sanitize_for_gsm7((university_name or "UniSphere").strip())[:22]
+    st_name = _sanitize_for_gsm7((student_name or "Etudiant").strip())[:28]
+    contact = (
+        f"Infos: {str(university_phone).strip()} ou a l'ecole."
+        if university_phone and str(university_phone).strip()
+        else "Merci de passer a la comptabilite de l'ecole."
+    )
+    msg = f"{univ}: Reliquat scolarite {amount_str} FCFA pour {st_name}. {contact}"
+    return _sanitize_for_gsm7(msg)[:160]
+
+
 def send_sms(to_phone: str, message: str, sender_id: Optional[str] = None) -> Dict[str, Any]:
     """
     Envoie un SMS via la passerelle configurée dans .env.
